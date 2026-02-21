@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Project Roadmap - Architects Hive</title>
+    <script src="https://unpkg.com/@dotlottie/player-component@latest/dist/dotlottie-player.mjs" type="module"></script>
+    <style>
+        :root {
+            --primary-red: #ea1d24;
+            --primary-black: #1a1a1a;
+            --off-white: #f8f9fa;
+            --text-gray: #555;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--off-white);
+            background-image: radial-gradient(#e5e5e5 1px, transparent 1px);
+            background-size: 30px 30px;
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden; 
+            color: var(--primary-black);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header {
+            text-align: center;
+            height: 15vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+        }
+
+        .header h1 {
+            font-size: 2.2rem;
+            color: var(--primary-black);
+            font-weight: 800;
+            letter-spacing: -1px;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+        }
+
+        .header h1 span {
+            color: var(--primary-red);
+        }
+
+        .quote-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .quote-line {
+            font-size: 0.95rem;
+            color: var(--text-gray);
+            font-weight: 500;
+            margin: 0;
+            line-height: 1.4;
+        }
+
+        .quote-line-staggered {
+            font-size: 0.95rem;
+            color: var(--text-gray);
+            font-weight: 500;
+            margin: 0;
+            line-height: 1.4;
+            align-self: flex-end;
+            margin-top: 2px;
+        }
+
+        /* Container for the single-screen roadmap */
+        .roadmap-container {
+            flex: 1;
+            position: relative;
+            width: 90%;
+            max-width: 1200px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            grid-template-rows: repeat(2, 1fr);
+            align-items: center;
+            justify-items: center;
+            padding-bottom: 5vh;
+        }
+
+        /* SVG Line Container */
+        .road-svg-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .road-path {
+            fill: none;
+            stroke: url(#roadGradient);
+            stroke-width: 4;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            filter: drop-shadow(0 4px 6px rgba(0,0,0,0.1));
+            stroke-dasharray: 4000;
+            stroke-dashoffset: 4000;
+            animation: drawLine 4s ease-out forwards;
+        }
+
+        @keyframes drawLine {
+            to { stroke-dashoffset: 0; }
+        }
+
+        /* Float Animation */
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-8px); }
+        }
+
+        /* Milestone Item */
+        .milestone {
+            position: relative;
+            z-index: 2;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            opacity: 0;
+            transform: translateY(30px);
+            animation: fadeInUp 0.6s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+        }
+
+        /* Stagger Delays */
+        /* Row 1: 1 -> 5 */
+        .m1 { animation-delay: 0.2s; grid-area: 1 / 1; }
+        .m2 { animation-delay: 0.6s; grid-area: 1 / 2; }
+        .m3 { animation-delay: 1.0s; grid-area: 1 / 3; }
+        .m4 { animation-delay: 1.4s; grid-area: 1 / 4; }
+        .m5 { animation-delay: 1.8s; grid-area: 1 / 5; }
+        /* Row 2: 9 <- 6 */
+        .m6 { animation-delay: 2.2s; grid-area: 2 / 5; }
+        .m7 { animation-delay: 2.6s; grid-area: 2 / 4; }
+        .m8 { animation-delay: 3.0s; grid-area: 2 / 3; }
+        .m9 { animation-delay: 3.4s; grid-area: 2 / 2; }
+
+
+        @keyframes fadeInUp {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Milestone Point */
+        .milestone-point {
+            width: 90px;
+            height: 90px;
+            background: #fff;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 3px solid var(--primary-black);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+            position: relative;
+            /* Float animation */
+            animation: float 4s ease-in-out infinite; 
+            transition: all 0.3s ease;
+        }
+
+        /* Stagger float */
+        .m1 .milestone-point { animation-delay: 0.0s; }
+        .m2 .milestone-point { animation-delay: 0.5s; }
+        .m3 .milestone-point { animation-delay: 1.0s; }
+        .m4 .milestone-point { animation-delay: 1.5s; }
+        .m5 .milestone-point { animation-delay: 2.0s; }
+        .m6 .milestone-point { animation-delay: 2.5s; }
+        .m7 .milestone-point { animation-delay: 3.0s; }
+        .m8 .milestone-point { animation-delay: 3.5s; }
+        .m9 .milestone-point { animation-delay: 4.0s; }
+
+        .milestone:hover .milestone-point {
+            transform: scale(1.1) translateY(-10px);
+            border-color: var(--primary-red);
+            box-shadow: 0 15px 35px rgba(234, 29, 36, 0.2);
+        }
+
+        .step-number {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background: var(--primary-black);
+            color: #fff;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            font-size: 0.85rem;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 5;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+            border: 2px solid #fff;
+            transition: background 0.3s ease;
+        }
+
+        .milestone:hover .step-number {
+            background: var(--primary-red);
+        }
+
+        h3 {
+            font-size: 1.1rem;
+            margin-bottom: 5px;
+            color: var(--primary-black);
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: -0.5px;
+        }
+
+        p {
+            font-size: 0.85rem;
+            color: var(--text-gray);
+            max-width: 160px;
+            line-height: 1.4;
+            font-weight: 500;
+        }
+
+        .sub-text {
+            display: block;
+            font-size: 0.7rem;
+            opacity: 0.8;
+            margin-top: 3px;
+            color: var(--primary-red);
+        }
+
+        /* Mobile Responsive */
+        @media (max-width: 900px) {
+            body { height: auto; overflow-y: auto; background-image: none; }
+            .roadmap-container {
+                display: flex;
+                flex-direction: column;
+                padding: 40px 20px;
+                gap: 50px;
+            }
+            .road-svg-container {
+                display: none; 
+            }
+            .roadmap-container::before {
+                content: '';
+                position: absolute;
+                top: 40px;
+                left: 50%;
+                width: 4px;
+                height: calc(100% - 80px);
+                background: linear-gradient(180deg, var(--primary-black), var(--primary-red));
+                border-radius: 2px;
+                transform: translateX(-50%);
+                z-index: 0;
+                opacity: 0.1;
+            }
+            .milestone {
+                background: #fff;
+                padding: 25px;
+                border-radius: 16px;
+                width: 100%;
+                box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+                border: 1px solid rgba(0,0,0,0.05);
+                animation: none;
+                opacity: 1;
+                transform: none;
+            }
+            .milestone-point {
+                animation: none; 
+                width: 70px;
+                height: 70px;
+                box-shadow: none;
+                border-width: 2px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>Roadmap to <span>Reality</span></h1>
+        <div class="quote-wrapper">
+            <p class="quote-line">"Every great structure begins with a clear roadmap</p>
+            <p class="quote-line-staggered">— turning vision into reality, step by step."</p>
+        </div>
+    </div>
+
+    <div class="roadmap-container">
+        <!-- SVG Container for the Line -->
+        <div class="road-svg-container" id="svgContainer">
+            <svg width="100%" height="100%" id="roadSvg">
+                <defs>
+                    <linearGradient id="roadGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" style="stop-color:#1a1a1a;stop-opacity:1" />
+                        <stop offset="50%" style="stop-color:#ea1d24;stop-opacity:1" />
+                        <stop offset="100%" style="stop-color:#1a1a1a;stop-opacity:1" />
+                    </linearGradient>
+                </defs>
+                <path id="roadPath" class="road-path" d="" />
+            </svg>
+        </div>
+
+        <!-- Milestones Row 1 -->
+        <div class="milestone m1" id="m1">
+            <div class="milestone-point">
+                <div class="step-number">1</div>
+                <dotlottie-player src="https://assets-v2.lottiefiles.com/a/46ef1528-a41b-11ee-a79c-6b92c18b54d9/pwdgBFSy1c.lottie" background="transparent" speed="1" style="width: 70px; height: 70px;" loop autoplay></dotlottie-player>
+            </div>
+            <h3>Hired</h3>
+            <p>A-HIVE Onboarded</p>
+        </div>
+
+        <div class="milestone m2" id="m2">
+            <div class="milestone-point">
+                <div class="step-number">2</div>
+                <dotlottie-player src="https://assets-v2.lottiefiles.com/a/23410eac-1162-11ee-bda4-73382a315c6d/NrDUtN4ZNL.lottie" background="transparent" speed="1" style="width: 70px; height: 70px;" loop autoplay></dotlottie-player>
+            </div>
+            <h3>Concept</h3>
+            <p>Finalization</p>
+        </div>
+
+        <div class="milestone m3" id="m3">
+            <div class="milestone-point">
+                <div class="step-number">3</div>
+                <dotlottie-player src="https://assets-v2.lottiefiles.com/a/77fee152-1186-11ee-baf4-9b1ec70e3843/CUIffdvHLz.lottie" background="transparent" speed="1" style="width: 70px; height: 70px;" loop autoplay></dotlottie-player>
+            </div>
+            <h3>Views</h3>
+            <p>3D Visualization</p>
+        </div>
+
+        <div class="milestone m4" id="m4">
+            <div class="milestone-point">
+                <div class="step-number">4</div>
+                <dotlottie-player src="https://assets2.lottiefiles.com/packages/lf20_w51pcehl.json" background="transparent" speed="1" style="width: 70px; height: 70px;" loop autoplay></dotlottie-player>
+            </div>
+            <h3>Drawings</h3>
+            <p>Working Details</p>
+        </div>
+
+        <div class="milestone m5" id="m5">
+            <div class="milestone-point">
+                <div class="step-number">5</div>
+                <dotlottie-player src="https://assets-v2.lottiefiles.com/a/07847370-1176-11ee-9d23-6b8caec4e177/VXGpcHWiAj.lottie" background="transparent" speed="1" style="width: 70px; height: 70px;" loop autoplay></dotlottie-player>
+            </div>
+            <h3>Execution</h3>
+            <p>Site Kickoff</p>
+        </div>
+
+        <!-- Row 2 -->
+        <div class="milestone m6" id="m6">
+            <div class="milestone-point">
+                <div class="step-number">6</div>
+                <dotlottie-player src="https://assets-v2.lottiefiles.com/a/22eda1fc-117d-11ee-a54b-2315f5947cc1/CVU3ZiLoZd.lottie" background="transparent" speed="1" style="width: 70px; height: 70px;" loop autoplay></dotlottie-player>
+            </div>
+            <h3>Vendors</h3>
+            <p>Management</p>
+        </div>
+
+        <div class="milestone m7" id="m7">
+            <div class="milestone-point">
+                <div class="step-number">7</div>
+                <dotlottie-player src="https://assets-v2.lottiefiles.com/a/02844c26-1188-11ee-b775-abf1ec13a159/gQrSG6WiEH.lottie" background="transparent" speed="1" style="width: 70px; height: 70px;" loop autoplay></dotlottie-player>
+            </div>
+            <h3>Support</h3>
+            <p>A/V Assistance <span class="sub-text">(Ongoing)</span></p>
+        </div>
+
+        <div class="milestone m8" id="m8">
+            <div class="milestone-point">
+                <div class="step-number">8</div>
+                <dotlottie-player src="https://assets-v2.lottiefiles.com/a/e5a7f8fc-1171-11ee-81c7-2764c67a9318/52AGOWOdi5.lottie" background="transparent" speed="1" style="width: 70px; height: 70px;" loop autoplay></dotlottie-player>
+            </div>
+            <h3>Visits</h3>
+            <p>Regular Site-Visits</p>
+        </div>
+
+        <div class="milestone m9" id="m9">
+            <div class="milestone-point">
+                <div class="step-number">9</div>
+                <dotlottie-player src="https://assets-v2.lottiefiles.com/a/1b46c34e-706d-11ee-b5f2-9ba051489154/tWHjhch3xT.lottie" background="transparent" speed="1" style="width: 70px; height: 70px;" loop autoplay></dotlottie-player>
+            </div>
+            <h3>Completion</h3>
+            <p>Proud Presentation</p>
+        </div>
+    </div>
+
+    <script>
+        function drawRoad() {
+            const container = document.querySelector('.roadmap-container');
+            const svgPath = document.getElementById('roadPath');
+            const milestones = [
+                document.getElementById('m1'),
+                document.getElementById('m2'),
+                document.getElementById('m3'),
+                document.getElementById('m4'),
+                document.getElementById('m5'),
+                document.getElementById('m6'),
+                document.getElementById('m7'),
+                document.getElementById('m8'),
+                document.getElementById('m9')
+            ];
+
+            if (window.innerWidth < 900) return;
+
+            const containerRect = container.getBoundingClientRect();
+            let pathD = "";
+
+            /* Wavy Effect + Snake Logic */
+            
+            milestones.forEach((m, index) => {
+                // Adjust logic to point to the center of the milestone-point specifically
+                const point = m.querySelector('.milestone-point');
+                const rect = point.getBoundingClientRect();
+                
+                const x = rect.left - containerRect.left + rect.width / 2;
+                const y = rect.top - containerRect.top + rect.height / 2;
+
+                if (index === 0) {
+                    pathD += `M ${x} ${y}`;
+                } else {
+                    const prevM = milestones[index - 1];
+                    const prevPoint = prevM.querySelector('.milestone-point');
+                    const prevRect = prevPoint.getBoundingClientRect();
+                    const prevX = prevRect.left - containerRect.left + prevRect.width / 2;
+                    const prevY = prevRect.top - containerRect.top + prevRect.height / 2;
+
+                    // Wave Amplitude
+                    const waveAmp = 50; 
+                    const direction = (index % 2 !== 0) ? -1 : 1;
+                    const isVertical = Math.abs(y - prevY) > 50;
+                    
+                    if (isVertical) {
+                        // Curve outwards for the turn
+                        const controlOffset = 80;
+                        pathD += ` C ${prevX + controlOffset} ${prevY}, ${x + controlOffset} ${y}, ${x} ${y}`;
+                    } else {
+                        // Horizontal Wavy Arc
+                        // If Row 2 (index > 4), we are moving Right to Left. 
+                        // The flow logic still holds (prevX > x), so midX calculates correctly.
+                        const midX = (prevX + x) / 2;
+                        
+                        /* 
+                           For Row 2, if we want the waves to look consistent (humps up/down),
+                           we need to consider the direction of travel.
+                           But simpler just to flip Y control point.
+                        */
+                        
+                        const ctrlY = prevY + (waveAmp * direction);
+                        pathD += ` C ${midX} ${ctrlY}, ${midX} ${ctrlY}, ${x} ${y}`;
+                    }
+                }
+            });
+
+            svgPath.setAttribute('d', pathD);
+        }
+
+        window.addEventListener('load', drawRoad);
+        window.addEventListener('resize', drawRoad);
+        setTimeout(drawRoad, 500); 
+    </script>
+</body>
+</html>

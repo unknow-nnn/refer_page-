@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Quick API Test</title>
+</head>
+<body>
+    <h1>Testing API...</h1>
+    <div id="result"></div>
+    <script>
+        const resultDiv = document.getElementById('result');
+        
+        async function testAPI() {
+            try {
+                const data = {
+                    referrerName: 'Browser Test',
+                    referrerPhone: '9999999999',
+                    refereeName: 'Test Friend',
+                    refereePhone: '8888888888',
+                    projectType: 'Residential Design',
+                    consent: true
+                };
+                
+                resultDiv.innerHTML = 'Sending request...<br>';
+                
+                const response = await fetch('/refer_page_2/api/submit_referral.php', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(data)
+                });
+                
+                resultDiv.innerHTML += `Status: ${response.status}<br>`;
+                resultDiv.innerHTML += `OK: ${response.ok}<br>`;
+                
+                const text = await response.text();
+                resultDiv.innerHTML += `Response: ${text}<br>`;
+                
+                const json = JSON.parse(text);
+                resultDiv.innerHTML += `<pre>${JSON.stringify(json, null, 2)}</pre>`;
+                
+            } catch (error) {
+                resultDiv.innerHTML += `<br>ERROR: ${error.message}`;
+                console.error(error);
+            }
+        }
+        
+        testAPI();
+    </script>
+</body>
+</html>

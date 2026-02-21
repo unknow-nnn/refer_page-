@@ -1,0 +1,41 @@
+# Database & sensitive files
+config/db.php
+config/*.php
+*.sql
+*.json
+database/
+database_export.json
+database_snapshot.json
+db_complete.json
+database_summary.txt
+db_check_output.txt
+full_check_output.txt
+
+# PHP debug/test files
+dump_db.php
+export_db.php
+debug_submit.php
+create_debug.php
+read_database.php
+read_db_cli.php
+show_db_summary.php
+test_api.php
+test_api_response.php
+test_form.html
+quick_test.html
+
+# Setup scripts
+setup_database.ps1
+update_database_for_referral_links.ps1
+
+# Markdown/docs (optional — remove lines below if you want them)
+# *.md
+
+# Logs
+*.txt
+*.log
+
+# OS/editor files
+.vscode/
+.DS_Store
+Thumbs.db

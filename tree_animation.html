@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Realistic Tree Growth</title>
+    <style>
+        /* --- style.css section --- */
+        :root {
+            --sky-top: #e0f7fa;
+            --sky-bottom: #e1f5fe;
+            --ground-color: #5d4037;
+            --grass-color: #7cb342;
+            --wood-color: #4e342e;
+            --wood-light: #6d4c41;
+            --leaf-color: #66bb6a;
+            --leaf-shadow: #2e7d32;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        /* 10. Background should be minimal (light sky gradient) */
+        body {
+            background: linear-gradient(to bottom, var(--sky-top) 0%, var(--sky-bottom) 100%);
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+            position: relative;
+        }
+
+        /* 11. Add a ground line where tree grows from */
+        .ground {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            height: 15vh;
+            background: linear-gradient(to top, var(--ground-color) 0%, var(--grass-color) 100%);
+            z-index: 1;
+        }
+
+        .container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            z-index: 2;
+            pointer-events: none; /* Let clicks pass through to particles if needed */
+        }
+
+        /* 7. Use SVG for drawing the tree structure */
+        svg {
+            width: 100%;
+            height: 100%;
+            overflow: visible;
+        }
+
+        path {
+            fill: none;
+            stroke: var(--wood-color);
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        /* Roots styling */
+        .root-path {
+            stroke: #5d4037;
+            opacity: 0.8;
+        }
+
+        /* 15. Clean separated code: Leaf styling */
+        .leaf {
+            fill: var(--leaf-color);
+            stroke: none;
+            opacity: 0; 
+            transform-box: fill-box;
+            transform-origin: center bottom;
+            transition: opacity 2s ease, transform 4s ease-in-out;
+        }
+
+        .leaf.visible {
+            opacity: 1;
+            animation: leafSway 3s ease-in-out infinite alternate;
+        }
+
+        @keyframes leafSway {
+            0% { transform: rotate(-5deg); }
+            100% { transform: rotate(5deg); }
+        }
+
+        /* 14. Add slight sway animation to branches after fully grown */
+        .sway-animation {
+            animation: treeSway 5s ease-in-out infinite alternate;
+            transform-origin: bottom center;
+        }
+        
+        .sway-animation-delayed {
+            animation: treeSway 7s ease-in-out infinite alternate-reverse;
+            transform-origin: bottom center;
+        }
+
+        @keyframes treeSway {
+            from { transform: rotate(-1deg); }
+            to { transform: rotate(1deg); }
+        }
+
+        /* UI Controls */
+        .controls {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            z-index: 10;
+            pointer-events: auto;
+        }
+
+        .btn {
+            background: rgba(255, 255, 255, 0.8);
+            border: 2px solid var(--wood-color);
+            color: var(--wood-color);
+            padding: 10px 20px;
+            font-size: 1rem;
+            border-radius: 30px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .btn:hover {
+            background: var(--wood-color);
+            color: white;
+            transform: translateY(-2px);
+        }
+
+        /* Floating Particles */
+        .particle {
+            position: absolute;
+            background: radial-gradient(circle, rgba(255,255,255,0.8) 0%, rgba(255,255,255,0) 70%);
+            border-radius: 50%;
+            pointer-events: none;
+            opacity: 0;
+            animation: floatParticle 10s linear infinite;
+        }
+
+        @keyframes floatParticle {
+            0% { transform: translateY(0) translateX(0); opacity: 0; }
+            10% { opacity: 0.6; }
+            90% { opacity: 0.6; }
+            100% { transform: translateY(-100vh) translateX(50px); opacity: 0; }
+        }
+
+    </style>
+</head>
+<body>
+
+    <!-- 11. Ground Line -->
+    <div class="ground"></div>
+
+    <div class="container" id="treeContainer">
+        <!-- SVG Container -->
+        <svg id="treeSvg" xmlns="http://www.w3.org/2000/svg"></svg>
+    </div>
+
+    <!-- UI Controls -->
+    <div class="controls">
+        <button class="btn" onclick="growAgain()">Grow Again 🌱</button>
+    </div>
+
+    <!-- --- script.js section --- -->
+    <script>
+        // Configuration
+        const config = {
+            startX: window.innerWidth / 2,
+            groundLevel: window.innerHeight * 0.85, 
+            trunkLength: 120,
+            trunkWidth: 16,
+            branchDecay: 0.75, // How much length reduces per level
+            widthDecay: 0.7,   // How much width reduces per level
+            angleVar: 25,      // Variance in angle (degrees)
+            depth: 10,         // Recursion depth
+            rootDepth: 5,
+            animSpeed: 2,      // Drawing speed multiplier
+            leafProbability: 0.8 // Chance of leaf at end branch
+        };
+
+        const svg = document.getElementById('treeSvg');
+        let particlesInterval;
+
+        // 6. The growth must look natural (not straight lines)
+        // Helper to get random number in range
+        function random(min, max) {
+            return Math.random() * (max - min) + min;
+        }
+
+        // Helper to convert degrees to radians
+        function degToRad(deg) {
+            return deg * (Math.PI / 180);
+        }
+
+        // Create an SVG Element
+        function createSVGElement(type, attrs) {
+            const el = document.createElementNS('http://www.w3.org/2000/svg', type);
+            for (let key in attrs) {
+                el.setAttribute(key, attrs[key]);
+            }
+            return el;
+        }
+
+        // --- Tree Generation Logic ---
+
+        // Recursive function to generate branches
+        function generateBranch(parentGroup, x, y, length, angle, width, depth, type = 'tree') {
+            if (depth === 0) {
+                // 5. Finally, leaves should appear
+                if (type === 'tree' && Math.random() < config.leafProbability) {
+                    createLeaf(parentGroup, x, y);
+                }
+                return;
+            }
+
+            // Calculate end point
+            const endX = x + length * Math.sin(degToRad(angle));
+            const endY = y - length * Math.cos(degToRad(angle));
+
+            // Bezier Control Point for curve
+            // Curve slightly based on angle logic
+            const cpX = (x + endX) / 2 + random(-length/5, length/5);
+            const cpY = (y + endY) / 2;
+
+            // Create Path
+            const d = `M ${x} ${y} Q ${cpX} ${cpY} ${endX} ${endY}`;
+            
+            const path = createSVGElement('path', {
+                d: d,
+                'stroke-width': width,
+                stroke: type === 'root' ? '#5d4037' : '#4e342e',
+                class: type === 'root' ? 'root-path' : 'branch-path'
+            });
+
+            // 8. Use stroke-dasharray and stroke-dashoffset animation
+            const totalLen = Math.sqrt(Math.pow(endX - x, 2) + Math.pow(endY - y, 2)) * 1.5; // Approx bezier len
+            path.style.strokeDasharray = totalLen;
+            path.style.strokeDashoffset = totalLen;
+            
+            // Apply animation via Web Animations API for precise control
+            // 9. Add slight easing and delay
+            // We store animation data to trigger later
+            path.dataset.length = totalLen;
+
+            // Create a group for organization (and potential sway)
+            const group = createSVGElement('g', {
+                class: type === 'tree' && depth < config.depth - 2 ? 
+                       (Math.random() > 0.5 ? 'sway-animation' : 'sway-animation-delayed') : '' 
+            });
+            
+            group.appendChild(path);
+            parentGroup.appendChild(group);
+
+            // Recursion
+            const newLength = length * config.branchDecay * random(0.9, 1.1);
+            const newWidth = width * config.widthDecay;
+            
+            // Branch split logic
+            const numBranches = type === 'root' ? random(2,3) : random(2, 4); // Roots branch more? 
+
+            for (let i = 0; i < numBranches; i++) {
+                // Calculate new angle random variance
+                // Roots spread wide downwards, Tree upwards
+                let offsetAngle = random(-config.angleVar, config.angleVar);
+                // Spread branches out more if many
+                if (numBranches > 1) {
+                     offsetAngle += ((i / (numBranches - 1)) - 0.5) * 60; 
+                }
+
+                // Roots need to go generally down (180 +/-)
+                // Tree generally up (0 +/-)
+                let newBaseAngle = angle + offsetAngle;
+                
+                // Add slight gravity bending for tree branches
+                if (type === 'tree') {
+                    newBaseAngle += random(-5, 5); 
+                }
+
+                // Make sure we pass the group as container if we want hierarchy (complex for SVG structure), 
+                // OR just use same parentGroup but position correctly.
+                // Using nested groups is tricky for simple path drawing. 
+                // Let's just pass the same SVG, but coordinates update.
+                // To support "Sway", ideally we nest, but for "Drawing" animation flow, flat structure is easier to manage in JS queue.
+                // Compromise: We Append to SVG, but calculate pos.
+                
+                // Wait, if we use flat structure, we can't easily sway the whole sub-tree.
+                // For this demo, let's keep structure flat for drawing simplicity and apply CSS sway to leaf clusters or specific major branches if possible.
+                // Actually, the prompt requirement 14 "Add slight sway animation".
+                // I applied class to the group above.
+                
+                // We need to delay the next branch's generation until this one is drawn? 
+                // No, we generate the whole tree structure first with 'hidden' paths, then animate them sequentially.
+                
+                // We need to link the animations.
+                // Store the 'next' generation parameters in the path element?
+                // Better: Build a tree object.
+                
+                // Simplified approach: Recursively build DOM, but use CSS transition delays? No, calculation hard.
+                // Let's use a queue with delays.
+            }
+            
+            // To ensure 1 -> 2 -> 4 flow, we return the children data to be animated.
+            return {
+                path: path,
+                endX: endX,
+                endY: endY,
+                angle: angle,
+                length: newLength,
+                width: newWidth,
+                depth: depth - 1,
+                type: type,
+                group: group
+            };
+        }
+
+        // Better Tree Generator Data Structure
+        function createTreeStructure(x, y, angle, length, width, depth, type) {
+            if (depth <= 0) return null;
+
+            const endX = x + length * Math.sin(degToRad(angle));
+            const endY = y - length * Math.cos(degToRad(angle));
+            const cpX = (x + endX) / 2 + random(-length/4, length/4);
+            const cpY = (y + endY) / 2;
+
+            const structure = {
+                x: x, y: y,
+                endX: endX, endY: endY,
+                cpX: cpX, cpY: cpY,
+                width: width,
+                type: type,
+                length: length,
+                children: []
+            };
+
+            const numBranches = Math.floor(random(2, 3.5));
+            
+            for(let i=0; i<numBranches; i++) {
+                let spread = config.angleVar;
+                // Distribute angles
+                let newAngle = angle + random(-spread, spread);
+                // Push branches away from center
+                if (numBranches === 2) {
+                    newAngle = angle + (i === 0 ? -spread : spread) + random(-5,5);
+                }
+
+                let newLength = length * config.branchDecay * random(0.85, 1.1);
+                let newWidth = width * config.widthDecay;
+
+                const child = createTreeStructure(endX, endY, newAngle, newLength, newWidth, depth - 1, type);
+                if (child) structure.children.push(child);
+            }
+            return structure;
+        }
+
+        // Draw and Animate Recursive
+        function drawTreeRecursive(data, parentDelay) {
+            if (!data) return;
+
+            // Create Path
+            const d = `M ${data.x} ${data.y} Q ${data.cpX} ${data.cpY} ${data.endX} ${data.endY}`;
+            const path = createSVGElement('path', {
+                d: d,
+                'stroke-width': data.width,
+                stroke: data.type === 'root' ? '#5d4037' : '#4e342e',
+                class: data.type
+            });
+
+            // Setup Length for DashArray
+            const dist = Math.sqrt(Math.pow(data.endX - data.x, 2) + Math.pow(data.endY - data.y, 2));
+            const pathLen = dist * 1.5; 
+            
+            path.style.strokeDasharray = pathLen;
+            path.style.strokeDashoffset = pathLen;
+            path.style.transition = `stroke-dashoffset ${0.5 * config.animSpeed}s ease-out ${parentDelay}s`;
+
+            const group = createSVGElement('g', {
+                class: data.type === 'tree' && data.width < 5 ? 'sway-animation' : '' 
+            });
+
+            group.appendChild(path);
+            svg.appendChild(group);
+
+            // Trigger Animation
+            requestAnimationFrame(() => {
+                path.style.strokeDashoffset = '0';
+            });
+
+            // Recursively draw children
+            const myDuration = 0.3 * config.animSpeed; 
+            
+            if (data.children.length > 0) {
+                data.children.forEach(child => {
+                    drawTreeRecursive(child, parentDelay + myDuration);
+                });
+            } else {
+                // If endpoint (no children), add leaves
+                if (data.type === 'tree') {
+                    // Add multiple leaves for lush look
+                    const numLeaves = random(3, 5);
+                    for(let i=0; i<numLeaves; i++) {
+                         setTimeout(() => {
+                            createLeaf(group, data.endX, data.endY);
+                        }, (parentDelay + myDuration + random(0, 0.5)) * 1000);
+                    }
+                }
+            }
+        }
+
+        function createLeaf(container, x, y) {
+            const size = random(10, 18);
+            // Leaf shape path
+            const leaf = createSVGElement('path', {
+                d: `M 0 0 Q ${size} -${size/2} ${size*1.5} 0 Q ${size} ${size/2} 0 0`,
+                class: 'leaf',
+                fill: '#4CAF50' // Explicit Green Color
+            });
+            
+            const angle = random(-45, 45) + (x > config.startX ? 10 : -10); // Orient outwards slightly
+            
+            // Initial state
+            leaf.setAttribute('transform', `translate(${x}, ${y}) rotate(${angle}) scale(0)`);
+            leaf.style.opacity = 0;
+            
+            container.appendChild(leaf);
+
+            // Animate
+            requestAnimationFrame(() => {
+                leaf.style.transition = `transform 0.8s ease-out, opacity 0.8s ease-in`;
+                leaf.style.opacity = '1';
+                leaf.setAttribute('transform', `translate(${x}, ${y}) rotate(${angle}) scale(1)`);
+            });
+        }
+
+        // --- Main Workflow ---
+
+        let rootData, treeData;
+
+        function buildAndGrow() {
+            svg.innerHTML = '';
+            config.startX = window.innerWidth / 2;
+            config.groundLevel = window.innerHeight * 0.85;
+
+            // 1. Generate Data
+            // Roots: Grow Down (180deg)
+            rootData = createTreeStructure(config.startX, config.groundLevel, 180, 60, 10, config.rootDepth, 'root');
+            
+            // Tree: Grow Up (0deg)
+            treeData = createTreeStructure(config.startX, config.groundLevel, 0, config.trunkLength, config.trunkWidth, config.depth, 'tree');
+
+            // 2. Animate Roots
+            // Start immediately
+            drawTreeRecursive(rootData, 0);
+
+            // 3. Animate Trunk & Tree
+            // Start after roots finish mostly. Roots depth 5 * 0.3s approx 1.5s
+            // We can start trunk slightly after roots start for parallel effect, or strict sequence.
+            // Prompt: "Roots grow first... Then a trunk... "
+            const rootDuration = config.rootDepth * 0.3 * config.animSpeed; 
+            
+            drawTreeRecursive(treeData, rootDuration * 0.5); // Overlap slightly for smoothness
+        }
+
+        function growAgain() {
+            buildAndGrow();
+        }
+
+        // 12. Animation should auto start on page load.
+        window.addEventListener('load', () => {
+            initParticles();
+            growAgain();
+        });
+
+        window.addEventListener('resize', () => {
+            // clear and redraw? or just center?
+            // for now, let's keep it simple. Refreshing resets animation.
+            // svg.innerHTML = '';
+            // growAgain(); 
+            // Better not to aggressively redraw on resize as it restarts animation.
+        });
+
+
+        // Bonus: Particles
+        function initParticles() {
+            if (particlesInterval) clearInterval(particlesInterval);
+            
+            const particleContainer = document.getElementById('treeContainer');
+            
+            particlesInterval = setInterval(() => {
+                const p = document.createElement('div');
+                p.classList.add('particle');
+                const size = random(2, 6);
+                p.style.width = `${size}px`;
+                p.style.height = `${size}px`;
+                p.style.left = `${random(0, 100)}vw`;
+                p.style.top = `${window.innerHeight}px`;
+                // p.style.animationDuration = `${random(5, 15)}s`;
+                
+                particleContainer.appendChild(p);
+                
+                // Cleanup
+                setTimeout(() => { p.remove(); }, 10000);
+            }, 300);
+        }
+
+    </script>
+</body>
+</html>

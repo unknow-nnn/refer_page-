@@ -1,0 +1,56 @@
+ERROR 1054 (42S22) at line 14: Unknown column 'created_at' in 'field list'
+
+--- USERS TABLE STRUCTURE ---
+Field	Type	Null	Key	Default	Extra
+user_id	int(11)	NO	PRI	NULL	auto_increment
+referrer_id	varchar(20)	YES	UNI	NULL	
+full_name	varchar(100)	NO		NULL	
+phone_number	varchar(15)	NO	MUL	NULL	
+email	varchar(100)	YES	MUL	NULL	
+user_type	enum('referrer','referee','both')	YES	MUL	referee	
+created_at	timestamp	NO	MUL	current_timestamp()	
+updated_at	timestamp	NO		current_timestamp()	on update current_timestamp()
+is_active	tinyint(1)	YES		1	
+
+--- REFERRALS TABLE STRUCTURE ---
+Field	Type	Null	Key	Default	Extra
+referral_id	int(11)	NO	PRI	NULL	auto_increment
+referrer_user_id	int(11)	NO	MUL	NULL	
+referrer_name	varchar(100)	YES		NULL	
+referrer_phone	varchar(15)	YES		NULL	
+referee_user_id	int(11)	NO	MUL	NULL	
+referee_name	varchar(100)	YES		NULL	
+referee_phone	varchar(15)	YES		NULL	
+project_type_id	int(11)	YES	MUL	NULL	
+referral_code	varchar(50)	YES	UNI	NULL	
+referral_status	enum('pending','contacted','converted','rejected','expired')	YES	MUL	pending	
+referral_date	timestamp	NO	MUL	current_timestamp()	
+conversion_date	timestamp	YES		NULL	
+notes	text	YES		NULL	
+consent_given	tinyint(1)	YES		0	
+ip_address	varchar(45)	YES		NULL	
+user_agent	text	YES		NULL	
+
+--- PROCEDURE PARAMETERS (sp_create_referral) ---
+ORDINAL_POSITION	PARAMETER_MODE	PARAMETER_NAME	DATA_TYPE
+1	IN	p_referrer_name	varchar
+2	IN	p_referrer_phone	varchar
+3	IN	p_referee_name	varchar
+4	IN	p_referee_phone	varchar
+5	IN	p_project_type	varchar
+6	IN	p_consent	tinyint
+7	IN	p_ip_address	varchar
+8	IN	p_user_agent	text
+9	OUT	p_referral_id	int
+10	OUT	p_referrer_id	varchar
+11	OUT	p_message	varchar
+
+--- SAMPLE USERS (Last 5) ---
+user_id	full_name	phone_number	user_type	referrer_id
+12	cxxc	5616164616	referee	NULL
+11	vcxc	1161616161	referrer	AH667A61E7
+10	Friend User 2	8888888889	referee	NULL
+9	Test User 2	9999999998	referrer	AHDD141D8A
+8	Friend User	8888888888	referee	NULL
+
+--- SAMPLE REFERRALS (Last 5) ---
